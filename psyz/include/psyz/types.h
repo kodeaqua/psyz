@@ -56,7 +56,13 @@ typedef struct {
 #define NULL ((void*)0)
 #endif
 
-#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L &&                \
+#ifdef PSYZ_PS1_WORDS
+#include <sys/types.h>
+typedef uint32_t psyz_ps1_word;
+#define u_long psyz_ps1_word
+#endif
+
+#if defined(__STDC_VERSION__) && __STDC_VERSION__ >= 201112L && !defined(PSYZ_PS1_WORDS) &&                \
     !defined(_WINSOCK2API_) && !defined(_WINSOCKAPI_)
 _Static_assert(
     sizeof(u_long) == sizeof(void*), "u_long type must be pointer aligned");

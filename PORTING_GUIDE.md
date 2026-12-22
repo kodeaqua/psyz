@@ -58,6 +58,8 @@ s32* myPointer = &someData;
 
 If your software uses `u_long` to store 32-bit values that are not pointers, you will need to change the type to `unsigned int`, otherwise data will not be stored as expected on 64-bit builds.
 
+A port that keeps the PS1 memory layout, and so keeps every PS1 word at 32 bits on a 64-bit target, can define `PSYZ_PS1_WORDS` before including the headers. `u_long` is then 32 bits wide, and the check that it is pointer sized is skipped. Such a port must keep its addresses below 4 GB itself.
+
 ### Header Includes
 
 Your project should import PlayStation 1 headers directly using angle brackets, such as `<libgpu.h>`, `<libgte.h>`, etc. This makes it easier to swap between the PSY-Q SDK and PSY-Z by simply changing the include path. Include the header `psyz.h` at the beginning of your source files, along with the modified `lib*.h` headers.
