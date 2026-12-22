@@ -75,6 +75,8 @@ static void DispatchPackets(u_long* buf, int len) {
             GPU_clear_cache();
             break;
         case 0x02: // frame buffer rectangle draw
+            if (len - i < 3)
+                return;
             rect.x = (short)(buf[i + 1] & 0xFFFF);
             rect.y = (short)((buf[i + 1] >> 16) & 0xFFFF);
             rect.w = (short)(buf[i + 2] & 0xFFFF);
@@ -85,6 +87,8 @@ static void DispatchPackets(u_long* buf, int len) {
             i += 2;
             break;
         case 0x80: // move image
+            if (len - i < 4)
+                return;
             rect.x = (short)(buf[i + 1] & 0xFFFF);
             rect.y = (short)((buf[i + 1] >> 16) & 0xFFFF);
             rect.w = (short)(buf[i + 3] & 0xFFFF);
