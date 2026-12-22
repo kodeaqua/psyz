@@ -50,6 +50,6 @@ void Psyz_KernelDmaComplete(int channel);
 // FASYNC implementation for memory cards
 int open_card_fd(int fd, const char* devname, int flag);
 void close_card_fd(int fd);
-void raise_card_io_end(int fd);
+void raise_card_io_end(int fd, int failed);
 
 #endif

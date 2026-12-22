@@ -81,10 +81,10 @@ void close_card_fd(int fd) {
     }
 }
 
-void raise_card_io_end(int fd) {
+void raise_card_io_end(int fd, int failed) {
     for (int i = 0; i < card_async_len; i++) {
         if (card_async_fds[i] == fd) {
-            Psyz_KernelRaise(SwCARD, EvSpIOE);
+            Psyz_KernelRaise(SwCARD, failed ? EvSpERROR : EvSpIOE);
             return;
         }
     }

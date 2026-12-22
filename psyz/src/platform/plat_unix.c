@@ -230,8 +230,7 @@ int psyz_open(const char* devname, int flag) {
     char path[0x100];
     Psyz_AdjustPath(path, devname, sizeof(path));
     if (oflag & O_CREAT) {
-        return open_card_fd(
-            open(path, oflag | O_TRUNC, 0644), devname, flag); // as creat()
+        return open_card_fd(open(path, oflag, 0644), devname, flag);
     } else {
         struct stat st;
         if (stat(path, &st) != 0) {
@@ -260,12 +259,12 @@ unsigned long psyz_lseek(int fd, unsigned int offset, int flag) {
 }
 long psyz_read(long fd, void* buf, long n) {
     long ret = (long)read((int)fd, buf, (size_t)n);
-    raise_card_io_end((int)fd);
+    raise_card_io_end((int)fd, ret < 0);
     return ret;
 }
 int psyz_write(int fd, char* buf, int n) {
     int ret = (int)write(fd, buf, (size_t)n);
-    raise_card_io_end(fd);
+    raise_card_io_end(fd, ret < 0);
     return ret;
 }
 long psyz_ioctl(int fd, int com, int arg) { return ioctl(fd, com, arg); }

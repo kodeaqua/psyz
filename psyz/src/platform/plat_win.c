@@ -271,13 +271,13 @@ unsigned long psyz_lseek(int fd, unsigned int offset, int flag) {
 
 int psyz_read(int fd, void* buf, unsigned int n) {
     int ret = _read(fd, buf, n);
-    raise_card_io_end(fd);
+    raise_card_io_end(fd, ret < 0);
     return ret;
 }
 
 int psyz_write(int fd, const void* buf, unsigned int n) {
     int ret = _write(fd, buf, n);
-    raise_card_io_end(fd);
+    raise_card_io_end(fd, ret < 0);
     return ret;
 }
 

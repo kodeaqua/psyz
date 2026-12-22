@@ -1046,6 +1046,11 @@ ZTEST(events, card_async_io_raises_sw_card_ioe) {
     zassert_s32_ge(0, fd);
     read(fd, card_sector, sizeof(card_sector));
     read_status = card_poll(card_sw, 180);
+#ifdef __psyz
+    // A write on the read-only descriptor must not signal success.
+    zexpect_s32_lt(0, write(fd, (char*)card_sector, sizeof(card_sector)));
+    zexpect_s32_eq(CARD_ERROR, card_poll(card_sw, 180));
+#endif
     close(fd);
     while (card_poll(card_sw, 0) != -1) {
     }

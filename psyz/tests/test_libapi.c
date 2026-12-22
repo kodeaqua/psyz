@@ -120,6 +120,24 @@ ZTEST(bu, create_and_write_file) {
     zexpect_u16_eq(expected, actual);
 }
 
+ZTEST(bu, create_preserves_existing_data_unless_truncated) {
+    char path[] = "bu00:BASLUS-00000PSYZ00";
+    int fd = open(path, FCREAT);
+    zassert_s32_ne(-1, fd);
+    close(fd);
+    FILE* f = fopen("bu00/BASLUS-00000PSYZ00", "rb");
+    zassert_ptr_ne(NULL, f);
+    zexpect_s32_eq(0, fgetc(f));
+    fclose(f);
+    fd = open(path, FCREAT | FTRUNC);
+    zassert_s32_ne(-1, fd);
+    close(fd);
+    f = fopen("bu00/BASLUS-00000PSYZ00", "rb");
+    zassert_ptr_ne(NULL, f);
+    zexpect_s32_eq(EOF, fgetc(f));
+    fclose(f);
+}
+
 // A save game: the file is created, closed, then reopened to be written.
 ZTEST(bu, write_to_existing_file) {
     unsigned short expected = 4321, actual;

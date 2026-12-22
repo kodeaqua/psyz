@@ -189,13 +189,12 @@ long my_erase(char* path) {
 
 int psyz_open(const char* devname, int flag) {
     int oflag;
+    if (flag & FCREAT) {
+        flag |= FWRITE;
+    }
     if ((flag & (FREAD | FWRITE)) == (FREAD | FWRITE)) {
         oflag = PSP_O_RDWR;
     } else if (flag & FWRITE) {
-        oflag = PSP_O_WRONLY;
-    } else if (flag & FCREAT) {
-        // FCREAT without an explicit access mode means "create for writing",
-        // matching the unix backend which maps this case to creat()
         oflag = PSP_O_WRONLY;
     } else {
         oflag = PSP_O_RDONLY;
@@ -204,9 +203,7 @@ int psyz_open(const char* devname, int flag) {
         oflag |= PSP_O_APPEND;
     }
     if (flag & FCREAT) {
-        // creat() implies truncation; mirror that so a re-created file starts
-        // empty rather than keeping stale trailing bytes
-        oflag |= PSP_O_CREAT | PSP_O_TRUNC;
+        oflag |= PSP_O_CREAT;
     }
     if (flag & FTRUNC) {
         oflag |= PSP_O_TRUNC;
@@ -257,13 +254,13 @@ unsigned long psyz_lseek(int fd, unsigned int offset, int flag) {
 
 long psyz_read(long fd, void* buf, long n) {
     long ret = (long)sceIoRead((SceUID)fd, buf, (SceSize)n);
-    raise_card_io_end((int)fd);
+    raise_card_io_end((int)fd, ret < 0);
     return ret;
 }
 
 int psyz_write(int fd, char* buf, int n) {
     int ret = (int)sceIoWrite((SceUID)fd, buf, (SceSize)n);
-    raise_card_io_end(fd);
+    raise_card_io_end(fd, ret < 0);
     return ret;
 }
 
