@@ -24,6 +24,7 @@ class Android(Driver):
     may contain {abi}, replaced with the device's primary ABI."""
 
     target = "android"
+    wait_for_exit = True
 
     def adb(self, *args, **kw):
         return subprocess.run(["adb", "-s", self.serial] + list(args), **kw)
@@ -58,13 +59,14 @@ class Android(Driver):
         return self.popen(["adb", "-s", self.serial, "shell", cmd])
 
     def collect(self, session):
-        out = self.adb("shell", "ls %s/expected/ 2>/dev/null" % REMOTE,
-                       capture_output=True, text=True).stdout.split()
+        out = self.adb("shell", "cd %s && if [ -d expected ]; then find expected "
+                       "-type f -name '*.actual.png'; fi" % REMOTE,
+                       capture_output=True, text=True, check=True).stdout.splitlines()
         for name in out:
-            if name.endswith(".actual.png"):
-                self.adb("pull", "%s/expected/%s" % (REMOTE, name),
-                         os.path.join(self.opts.workdir, "expected", name),
-                         stdout=subprocess.DEVNULL)
+            dest = os.path.join(self.opts.workdir, name)
+            os.makedirs(os.path.dirname(dest), exist_ok=True)
+            self.adb("pull", "%s/%s" % (REMOTE, name), dest,
+                     stdout=subprocess.DEVNULL, check=True)
 
     def stop(self):
         super().stop()

@@ -6,6 +6,8 @@ from .base import Driver, fail
 class Native(Driver):
     """Runs the binary on this machine from --workdir."""
 
+    wait_for_exit = True
+
     def launch(self, args):
         if not os.path.isfile(self.opts.exe):
             fail("binary not found: %s" % self.opts.exe)
@@ -16,6 +18,8 @@ class Wine(Driver):
     """Runs a Windows build under wine."""
 
     target = "windows"
+
+    wait_for_exit = True
 
     def launch(self, args):
         wine = self.executable("wine")

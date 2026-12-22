@@ -10,11 +10,13 @@ when the run finished with no failures.
 
 import argparse
 import base64
+import binascii
 import difflib
 import glob
 import os
 import re
 import sys
+import subprocess
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -109,6 +111,7 @@ class Session:
         self.summary = None
         self.file = None
         self.written = []
+        self.artifact_failed = False
 
     def feed(self, data):
         text = self.partial + data.decode("utf-8", "replace")
@@ -179,10 +182,16 @@ class Session:
     def save_file(self):
         path, size, chunks = self.file
         self.file = None
-        data = base64.b64decode("".join(chunks))
+        try:
+            data = base64.b64decode("".join(chunks), validate=True)
+        except binascii.Error:
+            self.r.line("zrunner: invalid base64 for %s" % path)
+            self.artifact_failed = True
+            return
         if len(data) != size:
             self.r.line("zrunner: %s: got %d bytes, expected %d"
                         % (path, len(data), size))
+            self.artifact_failed = True
             return
         dst = os.path.join(self.workdir, path)
         os.makedirs(os.path.dirname(dst) or ".", exist_ok=True)
@@ -259,12 +268,14 @@ def main():
     session = Session(Renderer(mode, opts.verbose), opts.workdir)
 
     clear_actuals(opts.workdir)
-    deadline = time.time() + opts.timeout
+    deadline = time.monotonic() + opts.timeout
     timed_out = False
+    wait_for_exit = getattr(driver, "wait_for_exit", False)
+    exit_code = None
     stream = driver.launch(args)
     try:
-        while not session.done():
-            if time.time() > deadline:
+        while wait_for_exit or not session.done():
+            if time.monotonic() > deadline:
                 timed_out = True
                 break
             data = stream.read(0.25)
@@ -273,10 +284,20 @@ def main():
             if not data:
                 break
             session.feed(data)
+        if wait_for_exit and not timed_out:
+            try:
+                exit_code = driver.proc.wait(timeout=max(0, deadline - time.monotonic()))
+            except subprocess.TimeoutExpired:
+                timed_out = True
     finally:
         driver.clean = session.done()
-        driver.stop()
-    driver.collect(session)
+        try:
+            driver.collect(session)
+        except subprocess.CalledProcessError as error:
+            print("zrunner: artifact collection failed (status %d)" % error.returncode)
+            session.artifact_failed = True
+        finally:
+            driver.stop()
 
     if session.partial:
         session.on_line(session.partial)
@@ -288,6 +309,11 @@ def main():
         where = " during " + session.pending if session.pending else ""
         print("\nzrunner: the device stopped without a summary%s" % where)
         return 2
+    if session.artifact_failed or session.file is not None:
+        return 1
+    if exit_code and not session.summary[1] and not session.summary[3]:
+        print("zrunner: process exited with status %d" % exit_code)
+        return 1
     if opts.selftest:
         return check_golden(session, opts.selftest, target)
     passed, failed, skipped, not_run = session.summary
